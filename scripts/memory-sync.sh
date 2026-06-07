@@ -20,11 +20,20 @@ fi
 
 mkdir -p "$DAILY_DIR"
 
-mapfile -t SOURCE_DIRS < <(awk '
-  $1 ~ /^#/ { next }
-  $0 ~ /^[[:space:]]*-[[:space:]]*/ { sub(/^[[:space:]]*-[[:space:]]*/, "", $0); if ($0 != "") print $0 }
-  $0 ~ /[^[:space:]].*/ && $0 !~ /^#/ { next }
-' "$SOURCES_FILE")
+SOURCE_DIRS=()
+while IFS= read -r SRC_LINE || [[ -n "$SRC_LINE" ]]; do
+  if [[ "$SRC_LINE" == \#* ]]; then
+    continue
+  fi
+
+  if [[ "$SRC_LINE" =~ ^[[:space:]]*-[[:space:]]*.+ ]]; then
+    SRC_LINE="${SRC_LINE#-}"
+    SRC_LINE="${SRC_LINE# }"
+    if [[ -n "$SRC_LINE" ]]; then
+      SOURCE_DIRS+=("$SRC_LINE")
+    fi
+  fi
+done < "$SOURCES_FILE"
 
 if ((${#SOURCE_DIRS[@]} == 0)); then
   echo "No source directories configured in $SOURCES_FILE"
@@ -118,4 +127,3 @@ sort -u <<< "${PROJECT_UPDATES[*]}" > "$TMP_DECISIONS" 2>/dev/null || true
 } > "$INGEST_FILE"
 
 echo "Created daily ingest: $INGEST_FILE"
-
